@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gold Counter – Jewellery Shop Management PWA</title>
+  <meta name="theme-color" content="#B89246" />
+  <meta name="description" content="Mobile-first Gold & Silver Jewellery Shop Counter Management PWA for Indian businesses." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-logo" id="sidebarLogo">GC</div>
+        <div class="brand-text">
+          <div class="brand-name" id="sidebarShopName">Gold Counter</div>
+          <div class="brand-sub">Counter Management</div>
+        </div>
+      </div>
+      <nav class="side-nav" id="sideNav">
+        <button class="nav-btn active" data-tab="dashboard"><span class="icon">🏠</span><span>Dashboard</span></button>
+        <button class="nav-btn" data-tab="new-bill"><span class="icon">🧾</span><span>New Bill</span></button>
+        <button class="nav-btn" data-tab="sales"><span class="icon">📂</span><span>Sales & Invoices</span></button>
+        <button class="nav-btn" data-tab="old-gold"><span class="icon">♻️</span><span>Old Gold / Exchange</span></button>
+        <button class="nav-btn" data-tab="customers"><span class="icon">👥</span><span>Customer Ledger</span></button>
+        <button class="nav-btn" data-tab="pawn"><span class="icon">🔐</span><span>Pawn / Pledge</span></button>
+        <button class="nav-btn" data-tab="reports"><span class="icon">📊</span><span>Reports</span></button>
+        <button class="nav-btn" data-tab="settings"><span class="icon">⚙️</span><span>Settings & Rates</span></button>
+      </nav>
+      <div class="sidebar-footer">
+        <div id="sidebarStatus" class="status-pill online">● Online</div>
+        <div class="tiny muted" style="margin-top:6px;">Local IndexedDB Storage</div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-title" id="topbarTitle">Dashboard</div>
+          <div class="topbar-sub">
+            <span id="topbarShopName">Gold Counter</span> • <span id="topbarDate"></span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="mode-badge" id="rateModeBadge">MANUAL RATE MODE</span>
+          <span id="netStatusBadge" class="status-pill online">● Online</span>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 1. DASHBOARD -->
+        <section id="tab-dashboard" class="tab-panel active">
+          <div class="rate-strip" id="dashboardRateStrip"></div>
+
+          <div class="kpi-grid">
+            <div class="card kpi">
+              <div class="kpi-label">Today's Total Sales</div>
+              <div class="kpi-val" id="kpiTodaySales">₹0</div>
+            </div>
+            <div class="card kpi">
+              <div class="kpi-label">Gold Sold Today</div>
+              <div class="kpi-val" id="kpiGoldSold">0.000 g</div>
+            </div>
+            <div class="card kpi">
+              <div class="kpi-label">Silver Sold Today</div>
+              <div class="kpi-val" id="kpiSilverSold">0.000 g</div>
+            </div>
+            <div class="card kpi">
+              <div class="kpi-label">Today's Cash</div>
+              <div class="kpi-val" id="kpiCashToday">₹0</div>
+            </div>
+            <div class="card kpi">
+              <div class="kpi-label">Today's Online (UPI/Bank/Card)</div>
+              <div class="kpi-val" id="kpiOnlineToday">₹0</div>
+            </div>
+            <div class="card kpi">
+              <div class="kpi-label">Outstanding Balances</div>
+              <div class="kpi-val danger-text" id="kpiOutstanding">₹0</div>
+            </div>
+            <div class="card kpi">
+              <div class="kpi-label">Active Pawn Loans</div>
+              <div class="kpi-val" id="kpiActivePawns">0</div>
+            </div>
+            <div class="card kpi">
+              <div class="kpi-label">Pending Orders</div>
+              <div class="kpi-val" id="kpiPendingOrders">0</div>
+            </div>
+          </div>
+
+          <div class="quick-actions">
+            <button class="btn primary lg" onclick="app.switchTab('new-bill')">+ New Counter Bill</button>
+            <button class="btn secondary lg" onclick="app.switchTab('old-gold')">♻️ Old Gold / Exchange</button>
+            <button class="btn secondary lg" onclick="app.switchTab('pawn')">🔐 New Pawn Loan</button>
+            <button class="btn secondary lg" onclick="app.switchTab('settings')">💰 Update Rates</button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Latest Transactions</h3>
+              <button class="btn ghost sm" onclick="app.switchTab('sales')">View All →</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Invoice</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dashRecentTxns">
+                  <tr><td colspan="7" class="empty">No transactions yet. Create your first bill!</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. NEW BILL -->
+        <section id="tab-new-bill" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <h3>New Jewellery Bill</h3>
+              <div class="pill-group">
+                <span class="badge" id="billInvoiceNoPreview">INV-AUTO</span>
+                <input type="date" id="billDate" class="inline-input" />
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div class="field">
+                <label>Customer Name *</label>
+                <input type="text" id="billCustName" list="customerDatalist" placeholder="Enter customer name" />
+                <datalist id="customerDatalist"></datalist>
+              </div>
+              <div class="field">
+                <label>Mobile Number *</label>
+                <input type="tel" id="billCustMobile" placeholder="10-digit mobile" maxlength="10" />
+              </div>
+              <div class="field">
+                <label>Address (optional)</label>
+                <input type="text" id="billCustAddress" placeholder="City / Area" />
+              </div>
+            </div>
+
+            <div class="grid-3" style="margin-top:10px;">
+              <div class="field">
+                <label>Invoice Mode</label>
+                <select id="billTaxMode">
+                  <option value="GST_INTRA">GST Invoice (CGST 1.5% + SGST 1.5%)</option>
+                  <option value="GST_INTER">GST Invoice (IGST 3%)</option>
+                  <option value="NON_GST">Non-GST Bill</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Customer GSTIN (optional)</label>
+                <input type="text" id="billCustGstin" placeholder="e.g. 27ABCDE1234F1Z5" style="text-transform:uppercase;" />
+              </div>
+              <div class="field">
+                <label>Old Gold Exchange Credit (₹)</label>
+                <input type="number" id="billExchangeCredit" min="0" step="1" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Item Entry -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Add Jewellery Item</h3>
+              <div class="seg-control">
+                <button type="button" class="seg-btn active" id="modeDirectBtn" onclick="app.setBillMethod('direct')">Direct Weight</button>
+                <button type="button" class="seg-btn" id="modeStockBtn" onclick="app.setBillMethod('stock')">From Stock</button>
+              </div>
+            </div>
+
+            <div id="stockPickerRow" class="field hidden" style="margin-bottom:10px;">
+              <label>Select Stock Item</label>
+              <select id="billStockSelect" onchange="app.fillFromStock()"></select>
+            </div>
+
+            <div class="grid-4">
+              <div class="field">
+                <label>Metal</label>
+                <select id="itemMetal" onchange="app.onItemMetalChange()">
+                  <option value="GOLD">Gold</option>
+                  <option value="SILVER">Silver</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Purity</label>
+                <select id="itemPurity" onchange="app.onItemPurityChange()"></select>
+              </div>
+              <div class="field span-2">
+                <label>Description *</label>
+                <input type="text" id="itemDesc" placeholder="e.g. 22K Gold Necklace / Ring / Payal" />
+              </div>
+            </div>
+
+            <div class="grid-4" style="margin-top:10px;">
+              <div class="field">
+                <label>Gross Wt (g)</label>
+                <input type="number" id="itemGross" min="0" step="0.001" placeholder="0.000" />
+              </div>
+              <div class="field">
+                <label>Stone / Deduction (g)</label>
+                <input type="number" id="itemStone" min="0" step="0.001" value="0" />
+              </div>
+              <div class="field">
+                <label>Net Wt (g)</label>
+                <input type="number" id="itemNet" readonly class="readonly" value="0.000" />
+              </div>
+              <div class="field">
+                <label>Rate / gram (₹)</label>
+                <input type="number" id="itemRate" min="0" step="0.01" placeholder="0" />
+              </div>
+            </div>
+
+            <div class="grid-4" style="margin-top:10px;">
+              <div class="field">
+                <label>Making Charge Method</label>
+                <select id="itemMakingType">
+                  <option value="PERCENT">% of Metal Value</option>
+                  <option value="PER_GRAM">₹ per gram</option>
+                  <option value="FIXED">Fixed ₹ Amount</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Making Value</label>
+                <input type="number" id="itemMakingVal" min="0" step="0.01" value="12" />
+              </div>
+              <div class="field">
+                <label>Est. Item Value (Metal + Making)</label>
+                <input type="text" id="itemPreviewTotal" readonly class="readonly" value="₹0" />
+              </div>
+              <div class="field" style="justify-content:flex-end;">
+                <button type="button" class="btn primary" onclick="app.addBillItem()">+ Add Item to Bill</button>
+              </div>
+            </div>
+
+            <div class="table-wrap" style="margin-top:14px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th>Metal/Purity</th>
+                    <th>Gross / Net</th>
+                    <th>Rate/g</th>
+                    <th>Metal Value</th>
+                    <th>Making</th>
+                    <th>Taxable</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="billItemsBody">
+                  <tr><td colspan="8" class="empty">No items added yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Summary & Payment -->
+          <div class="grid-2">
+            <div class="card">
+              <h3>Payment Collection (Split Allowed)</h3>
+              <div class="grid-2" style="margin-top:10px;">
+                <div class="field">
+                  <label>Cash (₹)</label>
+                  <input type="number" id="payCash" min="0" step="1" value="0" />
+                </div>
+                <div class="field">
+                  <label>UPI (₹)</label>
+                  <input type="number" id="payUpi" min="0" step="1" value="0" />
+                </div>
+                <div class="field">
+                  <label>Bank Transfer (₹)</label>
+                  <input type="number" id="payBank" min="0" step="1" value="0" />
+                </div>
+                <div class="field">
+                  <label>Card (₹)</label>
+                  <input type="number" id="payCard" min="0" step="1" value="0" />
+                </div>
+              </div>
+              <div class="quick-pay-row">
+                <button type="button" class="btn ghost sm" onclick="app.fillFullPayment('cash')">Full Cash</button>
+                <button type="button" class="btn ghost sm" onclick="app.fillFullPayment('upi')">Full UPI</button>
+                <button type="button" class="btn ghost sm" onclick="app.fillFullPayment('clear')">Clear</button>
+              </div>
+            </div>
+
+            <div class="card summary-card">
+              <h3>Bill Calculation Summary</h3>
+              <div class="sum-row"><span>Total Metal Value</span><strong id="sumMetal">₹0</strong></div>
+              <div class="sum-row"><span>Total Making Charges</span><strong id="sumMaking">₹0</strong></div>
+              <div class="sum-row"><span>Taxable Value</span><strong id="sumTaxable">₹0</strong></div>
+              <div class="sum-row" id="rowCgst"><span>CGST (1.5%)</span><strong id="sumCgst">₹0</strong></div>
+              <div class="sum-row" id="rowSgst"><span>SGST (1.5%)</span><strong id="sumSgst">₹0</strong></div>
+              <div class="sum-row hidden" id="rowIgst"><span>IGST (3%)</span><strong id="sumIgst">₹0</strong></div>
+              <div class="sum-row total-row"><span>Grand Total</span><strong id="sumTotal">₹0</strong></div>
+              <div class="sum-row"><span>Old Gold Exchange</span><strong id="sumExchange">- ₹0</strong></div>
+              <div class="sum-row net-payable"><span>Net Payable</span><strong id="sumNetPayable">₹0</strong></div>
+              <div class="sum-row"><span>Total Paid</span><strong id="sumPaid">₹0</strong></div>
+              <div class="sum-row balance-row"><span>Balance Due</span><strong id="sumBalance">₹0</strong></div>
+
+              <div class="btn-row" style="margin-top:14px;">
+                <button type="button" class="btn primary lg" style="flex:1;" onclick="app.saveInvoice()">Save & Generate Invoice</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. SALES & INVOICES -->
+        <section id="tab-sales" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <h3>Sales & Invoice History</h3>
+              <div class="pill-group">
+                <select id="salesFilterRange" onchange="app.renderSales()">
+                  <option value="all">All Time</option>
+                  <option value="today">Today</option>
+                  <option value="yesterday">Yesterday</option>
+                  <option value="week">This Week</option>
+                  <option value="month">This Month</option>
+                </select>
+                <input type="text" id="salesSearch" placeholder="Search invoice, name, mobile..." oninput="app.renderSales()" />
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Invoice No</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="salesTableBody">
+                  <tr><td colspan="9" class="empty">No invoices found.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. OLD GOLD / EXCHANGE -->
+        <section id="tab-old-gold" class="tab-panel">
+          <div class="card">
+            <h3>Old Gold Purchase / Exchange</h3>
+            <div class="grid-3" style="margin-top:10px;">
+              <div class="field">
+                <label>Transaction Type</label>
+                <select id="ogType">
+                  <option value="EXCHANGE">Exchange Against New Jewellery</option>
+                  <option value="PURCHASE">Outright Old Gold Purchase</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Customer Name *</label>
+                <input type="text" id="ogCustName" list="customerDatalist" placeholder="Customer name" />
+              </div>
+              <div class="field">
+                <label>Mobile Number *</label>
+                <input type="tel" id="ogCustMobile" placeholder="10-digit mobile" maxlength="10" />
+              </div>
+            </div>
+
+            <div class="grid-4" style="margin-top:10px;">
+              <div class="field">
+                <label>Metal</label>
+                <select id="ogMetal" onchange="app.onOgMetalChange()">
+                  <option value="GOLD">Gold</option>
+                  <option value="SILVER">Silver</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Purity</label>
+                <select id="ogPurity"></select>
+              </div>
+              <div class="field">
+                <label>Gross Wt (g)</label>
+                <input type="number" id="ogGross" min="0" step="0.001" value="0" />
+              </div>
+              <div class="field">
+                <label>Stone Deduction (g)</label>
+                <input type="number" id="ogStone" min="0" step="0.001" value="0" />
+              </div>
+            </div>
+
+            <div class="grid-4" style="margin-top:10px;">
+              <div class="field">
+                <label>Melting / Testing Deduction (%)</label>
+                <input type="number" id="ogMeltPct" min="0" max="100" step="0.1" value="2" />
+              </div>
+              <div class="field">
+                <label>Assessed Rate / g (₹)</label>
+                <input type="number" id="ogRate" min="0" step="0.01" value="0" />
+              </div>
+              <div class="field">
+                <label>Final Net Wt (g)</label>
+                <input type="text" id="ogFinalNet" readonly class="readonly" value="0.000" />
+              </div>
+              <div class="field">
+                <label>Final Assessed Value (₹)</label>
+                <input type="text" id="ogFinalVal" readonly class="readonly strong-val" value="₹0" />
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-top:14px;">
+              <button type="button" class="btn primary" onclick="app.saveOldGold()">Save Old Gold Record</button>
+              <button type="button" class="btn secondary" onclick="app.useOldGoldInBill()">Use Value in New Bill</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Old Gold History</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Receipt No</th>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Customer</th>
+                    <th>Metal/Purity</th>
+                    <th>Final Wt</th>
+                    <th>Value</th>
+                  </tr>
+                </thead>
+                <tbody id="ogTableBody">
+                  <tr><td colspan="7" class="empty">No old gold records yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. CUSTOMER LEDGER -->
+        <section id="tab-customers" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <h3>Customer Ledger & Pending Orders</h3>
+              <input type="text" id="custSearch" placeholder="Search name, mobile, ID..." oninput="app.renderCustomers()" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Cust ID</th>
+                    <th>Name</th>
+                    <th>Mobile</th>
+                    <th>Total Billed</th>
+                    <th>Total Paid</th>
+                    <th>Outstanding</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="custTableBody">
+                  <tr><td colspan="7" class="empty">No customers recorded yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Add Pending Jewellery Order</h3>
+            </div>
+            <div class="grid-4">
+              <div class="field">
+                <label>Customer Name *</label>
+                <input type="text" id="ordCustName" list="customerDatalist" />
+              </div>
+              <div class="field">
+                <label>Mobile</label>
+                <input type="tel" id="ordCustMobile" maxlength="10" />
+              </div>
+              <div class="field">
+                <label>Order Description *</label>
+                <input type="text" id="ordDesc" placeholder="e.g. Custom 22K Bangles" />
+              </div>
+              <div class="field">
+                <label>Advance Paid (₹)</label>
+                <input type="number" id="ordAdvance" min="0" value="0" />
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:10px;">
+              <button type="button" class="btn primary sm" onclick="app.saveOrder()">+ Save Order</button>
+            </div>
+            <div class="table-wrap" style="margin-top:12px;">
+              <table>
+                <thead>
+                  <tr><th>Date</th><th>Customer</th><th>Description</th><th>Advance</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody id="ordersTableBody">
+                  <tr><td colspan="6" class="empty">No orders yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. PAWN / PLEDGE -->
+        <section id="tab-pawn" class="tab-panel">
+          <div class="notice-banner">
+            <strong>Legal Compliance Notice:</strong> This module is for record management only and must be configured and used strictly in accordance with applicable Maharashtra pawnbroking, licensing, and lending regulations.
+          </div>
+
+          <div class="card">
+            <h3>Create Gold Pledge / Pawn Loan</h3>
+            <div class="grid-3" style="margin-top:10px;">
+              <div class="field"><label>Customer Name *</label><input type="text" id="pawnCustName" list="customerDatalist" /></div>
+              <div class="field"><label>Mobile *</label><input type="tel" id="pawnCustMobile" maxlength="10" /></div>
+              <div class="field"><label>Article Description *</label><input type="text" id="pawnArticle" placeholder="e.g. 22K Gold Chain" /></div>
+            </div>
+            <div class="grid-4" style="margin-top:10px;">
+              <div class="field"><label>Gross Wt (g)</label><input type="number" id="pawnGross" min="0" step="0.001" value="0" /></div>
+              <div class="field"><label>Net Wt (g)</label><input type="number" id="pawnNet" min="0" step="0.001" value="0" /></div>
+              <div class="field"><label>Purity</label><input type="text" id="pawnPurity" value="22K / 916" /></div>
+              <div class="field"><label>Principal Loan (₹) *</label><input type="number" id="pawnPrincipal" min="0" step="1" value="0" /></div>
+            </div>
+            <div class="grid-4" style="margin-top:10px;">
+              <div class="field"><label>Interest Rate (%)</label><input type="number" id="pawnRate" min="0" step="0.1" value="1.5" /></div>
+              <div class="field">
+                <label>Interest Method</label>
+                <select id="pawnMethod">
+                  <option value="MONTHLY">Monthly (% per month)</option>
+                  <option value="DAILY">Daily (% per month / 30)</option>
+                  <option value="FLAT">Flat (%)</option>
+                </select>
+              </div>
+              <div class="field"><label>Loan Date</label><input type="date" id="pawnDate" /></div>
+              <div class="field"><label>Due Date</label><input type="date" id="pawnDueDate" /></div>
+            </div>
+            <div class="btn-row" style="margin-top:12px;">
+              <button type="button" class="btn primary" onclick="app.savePawn()">Save Pledge Loan</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Active & Past Pawn Register</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Loan No</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Article / Wt</th>
+                    <th>Principal</th>
+                    <th>Paid</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="pawnTableBody">
+                  <tr><td colspan="8" class="empty">No pawn loans recorded.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. REPORTS -->
+        <section id="tab-reports" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <h3>Business Reports</h3>
+              <div class="pill-group">
+                <button class="btn secondary sm" onclick="app.exportSalesCSV()">Export Sales CSV</button>
+                <button class="btn secondary sm" onclick="window.print()">Print Report</button>
+              </div>
+            </div>
+            <div class="kpi-grid" id="reportSummaryGrid"></div>
+          </div>
+        </section>
+
+        <!-- 8. SETTINGS & GOLD RATES -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="card">
+            <div class="card-header">
+              <h3>Daily Gold & Silver Rates (per gram)</h3>
+              <span class="badge">MANUAL RATE MODE</span>
+            </div>
+            <p class="tiny muted" style="margin-bottom:10px;">
+              Rates entered here apply only to new invoices. Existing invoices keep their locked rate permanently.
+              Last Updated: <strong id="rateLastUpdated">Never</strong>
+            </p>
+            <div class="grid-3">
+              <div class="field"><label>Gold 24K / 999 (₹/g)</label><input type="number" id="rateG24" step="1" /></div>
+              <div class="field"><label>Gold 22K / 916 (₹/g)</label><input type="number" id="rateG22" step="1" /></div>
+              <div class="field"><label>Gold 20K / 833 (₹/g)</label><input type="number" id="rateG20" step="1" /></div>
+              <div class="field"><label>Gold 18K / 750 (₹/g)</label><input type="number" id="rateG18" step="1" /></div>
+              <div class="field"><label>Gold 14K / 585 (₹/g)</label><input type="number" id="rateG14" step="1" /></div>
+              <div class="field"><label>Silver 999 (₹/g)</label><input type="number" id="rateS999" step="0.5" /></div>
+              <div class="field"><label>Silver 925 (₹/g)</label><input type="number" id="rateS925" step="0.5" /></div>
+              <div class="field"><label>Silver 900 (₹/g)</label><input type="number" id="rateS900" step="0.5" /></div>
+            </div>
+            <div class="btn-row" style="margin-top:12px;">
+              <button type="button" class="btn primary" onclick="app.saveRates()">Save Daily Rates</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Shop Profile & Defaults</h3>
+            <div class="grid-2" style="margin-top:10px;">
+              <div class="field"><label>Shop Name</label><input type="text" id="setShopName" /></div>
+              <div class="field"><label>Phone Number</label><input type="text" id="setShopPhone" /></div>
+              <div class="field"><label>GSTIN</label><input type="text" id="setShopGstin" /></div>
+              <div class="field"><label>Default Making Charge (%)</label><input type="number" id="setDefaultMaking" step="0.5" value="12" /></div>
+              <div class="field span-2"><label>Address</label><input type="text" id="setShopAddress" /></div>
+            </div>
+            <div class="btn-row" style="margin-top:12px;">
+              <button type="button" class="btn primary" onclick="app.saveSettings()">Save Shop Settings</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Data Safety & Local Backup</h3>
+            <p class="tiny muted" style="margin-bottom:10px;">
+              All transactions are stored locally on this device in IndexedDB. This frontend-only version does NOT provide cloud backup or multi-device sync. Export a JSON backup regularly.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn secondary" onclick="app.exportJSONBackup()">Download JSON Backup</button>
+              <label class="btn secondary" style="cursor:pointer;">
+                Restore JSON Backup
+                <input type="file" id="importJsonInput" accept=".json" style="display:none;" onchange="app.importJSONBackup(event)" />
+              </label>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="bnav-btn active" data-tab="dashboard"><span>🏠</span><small>Home</small></button>
+      <button class="bnav-btn" data-tab="new-bill"><span>🧾</span><small>Bill</small></button>
+      <button class="bnav-btn" data-tab="sales"><span>📂</span><small>Sales</small></button>
+      <button class="bnav-btn" data-tab="old-gold"><span>♻️</span><small>Old Gold</small></button>
+      <button class="bnav-btn" data-tab="settings"><span>⚙️</span><small>More</small></button>
+    </nav>
+  </div>
+
+  <!-- Invoice Print / Preview Modal -->
+  <div class="modal-backdrop hidden" id="invoiceModal">
+    <div class="modal-box">
+      <div class="modal-actions no-print">
+        <button class="btn primary sm" onclick="window.print()">Print / Save PDF</button>
+        <button class="btn secondary sm" id="whatsappShareBtn">Share WhatsApp</button>
+        <button class="btn ghost sm" onclick="app.closeModal()">Close</button>
+      </div>
+      <div id="invoicePrintArea" class="invoice-paper"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
